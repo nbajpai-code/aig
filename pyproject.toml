@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aig-governance"
+version = "1.0.0"
+description = "Enterprise AI Governance CLI & Toolkit: EU AI Act risk tiering, NIST AI RMF 1.0, ISO/IEC 42001 controls, and MRO Model Card validator."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "Niraj Bajpai"}]
+dependencies = []
+
+[project.scripts]
+aig-cli = "aig.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/nbajpai-code/aig"
+Repository = "https://github.com/nbajpai-code/aig"
+Changelog = "https://github.com/nbajpai-code/aig/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["aig*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

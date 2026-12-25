@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install build & test tools
+        run: pip install pytest build ruff bandit
+      - name: Verify SemVer tag alignment
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from aig import __version__
+          tag = os.environ["GITHUB_REF_NAME"].lstrip("v")
+          pyproject_ver = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          assert tag == __version__ == pyproject_ver, f"Mismatch: {tag} / {__version__} / {pyproject_ver}"
+          PY
+      - name: Run lint, SAST, and pytest suite
+        run: |
+          ruff check aig tests --select E9,F63,F7,F82
+          bandit -r aig -ll -q
+          PYTHONPATH=. pytest -v
+      - name: Build wheel & sdist and smoke-test clean install
+        run: |
+          python -m build
+          python -m venv /tmp/aig-smoke
+          /tmp/aig-smoke/bin/pip install --no-deps dist/*.whl
+          /tmp/aig-smoke/bin/aig-cli --version
+          /tmp/aig-smoke/bin/aig-cli assess >/dev/null
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum *.whl *.tar.gz > SHA256SUMS.txt
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS.txt \
+            --title "aig $TAG" \
+            --generate-notes
